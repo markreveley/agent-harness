@@ -24,6 +24,7 @@ CREATE INDEX spans_start ON spans(start);
 -- The same rows, one view for each kind of span, for asking questions without the long names.
 CREATE VIEW runs AS SELECT trace_id, span_id, parent_id, agent, session, json_extract(attributes, '$."{c.AGENT_NAME}"') AS name, start, end,
   (end-start)/1e9 AS seconds, json_extract(json_extract(content, '$."{c.INPUT_MESSAGES}"'), '$[0].parts[0].content') AS prompt, json_extract(content, '$."{c.CWD}"') AS cwd,
+  json_extract(attributes, '$."{c.SUBAGENT}"') IS NOT NULL AS subagent,
   json_extract(content, '$."{c.BRANCH}"') AS branch FROM spans WHERE json_extract(attributes, '$."{c.OPERATION}"')='{c.RUN}';
 CREATE VIEW responses AS SELECT trace_id, span_id, parent_id, agent, session, json_extract(attributes, '$."{c.MODEL}"') AS model, start, end,
   (end-start)/1e9 AS seconds, json_extract(attributes, '$."{c.INPUT}"') AS input, json_extract(attributes, '$."{c.CACHE_READ}"') AS cache_read,
@@ -70,6 +71,7 @@ def read_logs(raw, problems):
                             yield record
             try:
                 reader.read(s, rows(), path)
+                s.finish()
             except Exception as e:  # the forms change: one odd log must not stop the rest
                 problems.append((relative, 0, f"the reader stopped: {type(e).__name__}: {e}"))
             else:

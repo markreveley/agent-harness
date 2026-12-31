@@ -1,6 +1,6 @@
 """Antigravity's command line, `agy`: ~/.gemini/antigravity-cli/brain/<session>/.system_generated/logs/transcript_full.jsonl.
 
-Written from descriptions of the log and not yet tried on a real one. A tool's result doesn't name its call, so
+Written from descriptions of the log, and seen to read two real ones. A tool's result doesn't name its call, so
 results are taken in the order of the calls.
 """
 import re
@@ -30,8 +30,9 @@ def read(s, rows, path):
         elif r.get("type") == "PLANNER_RESPONSE":
             if s.run is None:
                 s.begin(key, ts, "")
-            one = s.respond(key, ts, provider="gcp.gemini", model=r.get("model"), input=r.get("input_tokens"),
-                            cache_read=r.get("cache_read_tokens"), output=r.get("output_tokens"), text=text.strip())
+            fresh, cached = r.get("input_tokens"), r.get("cache_read_tokens")  # logged apart
+            one = s.respond(key, ts, provider="gcp.gemini", model=r.get("model"),
+                            input=None if fresh is None else fresh + (cached or 0), cache_read=cached, output=r.get("output_tokens"), text=text.strip())
             waiting = []
             for i, call in enumerate(r.get("tool_calls") or []):
                 waiting.append(f"{key}:{i}")

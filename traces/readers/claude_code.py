@@ -12,7 +12,24 @@ from ..model import nanos, plain
 
 PATTERNS = ["**/*.jsonl", "**/subagents/*.meta.json"]
 # Text in the user's place that isn't a prompt: the output of a local command, and the mark of an interruption.
-NOT_A_PROMPT = re.compile(r"\s*(<local-command-|\[Request interrupted by user)")
+NOT_A_PROMPT = re.compile(r"\s*(<local-command-|<bash-std(?:out|err)>|\[Request interrupted by user)")
+NOTE = re.compile(r"<system-reminder>.*?</system-reminder>\s*", re.S)
+COMMAND = re.compile(r"<command-name>\s*(.*?)\s*</command-name>", re.S)
+ARGUMENTS = re.compile(r"<command-args>\s*(.*?)\s*</command-args>", re.S)
+SHELL = re.compile(r"\s*<bash-input>(.*?)</bash-input>", re.S)
+
+
+def as_typed(text):
+    """The prompt as the operator typed it, and whether it surely was one. A command may be for the model, as `/end`
+    is, or for Claude Code alone, as `/clear` is: only an answer tells."""
+    shell, command = SHELL.match(text), COMMAND.search(text)
+    if shell:
+        return "!" + shell[1].strip(), False
+    if command and text.lstrip().startswith("<command-"):
+        arguments = ARGUMENTS.search(text)
+        return f"{command[1]} {arguments[1] if arguments else ''}".strip(), False
+    typed = NOTE.sub("", text).strip()
+    return (typed, True) if typed else (text, False)
 
 
 def root(home):
@@ -51,7 +68,7 @@ def read(s, rows, path):
                         s.children[f"agent-{about['agentId']}"] = b.get("tool_use_id")
             text = plain([b for b in blocks if b.get("type") == "text"])
             if text.strip() and not r.get("isMeta") and not r.get("isCompactSummary") and not NOT_A_PROMPT.match(text):
-                s.begin(r.get("uuid") or r.get("timestamp"), ts, text)
+                s.begin(r.get("uuid") or r.get("timestamp"), ts, *as_typed(text))
             continue
         if s.run is None:
             s.begin(r.get("uuid") or r.get("timestamp"), ts, "")

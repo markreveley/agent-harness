@@ -45,6 +45,7 @@ UNFINISHED = "agent_traces.unfinished"
 PURPOSE = "agent_traces.purpose"
 CWD = "agent_traces.cwd"
 BRANCH = "agent_traces.branch"
+SUBAGENT = "agent_traces.subagent"
 
 
 def _keep(pairs):
@@ -59,7 +60,8 @@ def run_span(session, run):
     name = session.subagent or session.agent
     return dict(
         name=f"{RUN} {name}", kind=INTERNAL, status=UNSET, start=run.start,
-        attributes=_keep([(OPERATION, RUN), (AGENT_NAME, name), (CONVERSATION, session.id), (RELEASE_USED, RELEASE)]),
+        attributes=_keep([(OPERATION, RUN), (AGENT_NAME, name), (CONVERSATION, session.id), (RELEASE_USED, RELEASE),
+                          (SUBAGENT, True if session.subagent else None)]),
         content=_keep([(INPUT_MESSAGES, json.dumps(
             [{"role": "user", "parts": [{"type": "text", "content": run.prompt}]}], ensure_ascii=False)),
             (CWD, session.cwd), (BRANCH, session.branch)]))

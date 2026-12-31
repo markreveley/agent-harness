@@ -1,6 +1,6 @@
 """Answers from the store, as text."""
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 from . import conventions as c
 
@@ -14,6 +14,13 @@ def took(seconds):
         return f"{seconds:.1f}s"
     minutes = round(seconds / 60)
     return f"{minutes}m" if minutes < 60 else f"{minutes // 60}h {minutes % 60:02}m"
+
+
+def when(run):
+    """When a run started and how long it took. Of a transcript's only the day is known, kept as noon UTC."""
+    if run["agent"] == "transcript":
+        return datetime.fromtimestamp(run["start"] / 1e9, timezone.utc).strftime("%Y-%m-%d"), None
+    return clock(run["start"]), took(run["seconds"])
 
 
 def line(text, width):
@@ -33,8 +40,8 @@ def report(db, since):
     """What each agent did since a time in nanoseconds."""
     out = table("By agent", ["agent", "runs", "subagents", "input", "of it cached", "output", "tool calls", "failed", "price $"], [tuple(r) for r in db.execute("""
       WITH a AS (SELECT DISTINCT agent FROM spans WHERE start >= :t)
-      SELECT agent, (SELECT COUNT(*) FROM runs r WHERE r.agent=a.agent AND start>=:t AND parent_id IS NULL),
-        (SELECT COUNT(*) FROM runs r WHERE r.agent=a.agent AND start>=:t AND parent_id IS NOT NULL),
+      SELECT agent, (SELECT COUNT(*) FROM runs r WHERE r.agent=a.agent AND start>=:t AND NOT subagent),
+        (SELECT COUNT(*) FROM runs r WHERE r.agent=a.agent AND start>=:t AND subagent),
         i, cached, o, calls, failed, cost FROM a
       LEFT JOIN (SELECT agent, SUM(input) i, COALESCE(SUM(cache_read),0) cached, SUM(output) o, SUM(cost) cost FROM responses WHERE start>=:t GROUP BY 1) USING(agent)
       LEFT JOIN (SELECT agent, COUNT(*) calls, SUM(failed) failed FROM calls WHERE start>=:t GROUP BY 1) USING(agent) ORDER BY agent""", {"t": since})])
@@ -45,12 +52,12 @@ def report(db, since):
       SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY agent ORDER BY seconds DESC, span_id) n FROM calls
       WHERE start>=? AND NOT unfinished) WHERE n<=5 ORDER BY agent, n""", (since,))])
     out += table("Latest runs (`traces show RUN` prints one)", ["run", "agent", "started", "took", "prompt"], [
-        (r["trace_id"][:8], r["agent"], clock(r["start"]), took(r["seconds"]), line(r["prompt"], 60)) for r in db.execute("""
-      SELECT * FROM runs WHERE start>=? AND parent_id IS NULL ORDER BY start DESC, span_id LIMIT 15""", (since,))])
+        (r["trace_id"][:8], r["agent"], *when(r), line(r["prompt"], 60)) for r in db.execute("""
+      SELECT * FROM runs WHERE start>=? AND NOT subagent ORDER BY start DESC, span_id LIMIT 15""", (since,))])
     if db.execute("SELECT 1 FROM transcripts").fetchone():
         out += table("Sessions without a transcript", ["session", "agent", "started", "prompts", "first prompt"], [
             (r["session"], r["agent"], clock(r["first"]), r["n"], line(r["prompt"], 50)) for r in db.execute("""
-          SELECT session, agent, MIN(start) first, COUNT(*) n, prompt FROM runs WHERE start>=? AND parent_id IS NULL
+          SELECT session, agent, MIN(start) first, COUNT(*) n, prompt FROM runs WHERE start>=? AND NOT subagent
           AND session NOT IN (SELECT session FROM transcripts) GROUP BY session, agent ORDER BY first DESC LIMIT 20""", (since,))])
     return "\n".join(out).rstrip()
 

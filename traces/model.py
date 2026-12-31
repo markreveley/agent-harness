@@ -64,6 +64,7 @@ class Run:
     key: str  # the prompt's own ID in the log. It has to survive the log being copied into a fork.
     start: Optional[int]
     prompt: str = ""
+    typed: bool = True  # False for what the agent's program wrote in the operator's place
     responses: Dict[str, Response] = field(default_factory=dict)
     calls: Dict[str, Call] = field(default_factory=dict)
 
@@ -88,8 +89,8 @@ class Session:
         self.cursor: Optional[int] = None  # when the last step ended
         self.open: Dict[str, Call] = {}
 
-    def begin(self, key, ts, prompt):
-        self.run = self.runs.setdefault(key, Run(key, ts, prompt))
+    def begin(self, key, ts, prompt, typed=True):
+        self.run = self.runs.setdefault(key, Run(key, ts, prompt, typed))
         self.cursor = ts or self.cursor
 
     def respond(self, key, ts, start=None, **values) -> Response:
@@ -121,6 +122,10 @@ class Session:
         if seconds is not None and ts:
             call.start = max(call.start or 0, ts - round(seconds * 1000) * 1_000_000)
         self.cursor = max(filter(None, (self.cursor, ts)), default=None)
+
+    def finish(self):
+        """Drop what looked like a prompt, wasn't typed as one, and got no answer."""
+        self.runs = {k: r for k, r in self.runs.items() if r.typed or r.responses or r.calls}
 
 
 def plain(content) -> str:

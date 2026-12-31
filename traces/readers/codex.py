@@ -61,8 +61,11 @@ def read(s, rows, path):
             if first:
                 first, s.cwd, provider = False, p.get("cwd"), p.get("model_provider")
                 s.branch, s.parent_session = (p.get("git") or {}).get("branch"), p.get("parent_thread_id")
-                if s.parent_session:
-                    s.subagent = p.get("agent_role") or "subagent"
+                own = p.get("source")
+                own = own.get("subagent") or own.get("internal") if isinstance(own, dict) else None
+                if s.parent_session or own:  # one that Codex started itself, to review its own work, has no parent
+                    kind_ = own.get("other") if isinstance(own, dict) else own
+                    s.subagent = p.get("agent_role") or kind_ or "subagent"
         elif kind == "turn_context":
             s.known += 1
             model = p.get("model") or model
