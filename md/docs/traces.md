@@ -1,6 +1,6 @@
 # Using `traces`
 
-`traces` keeps what Pi, Claude Code and Codex did on this machine, as OpenTelemetry traces, and answers questions about it. It needs Python 3.9 or later and nothing else.
+`traces` keeps what Pi, Claude Code, Codex and `agy` did on this machine, as OpenTelemetry traces, and answers questions about it. It needs Python 3.9 or later and nothing else.
 
 ```bash
 bin/traces update              # copy new logs and rebuild the traces
@@ -13,11 +13,24 @@ To run it from anywhere, link it into a folder on your path: `ln -s "$PWD/bin/tr
 
 Claude Code deletes its logs after 30 days by default, so run `update` more often than that.
 
+## Chats and transcripts
+
+Work that leaves no log on this machine can be added:
+
+```bash
+bin/traces import ~/Downloads/export.zip   # the data export of ChatGPT or the Claude app, as you got it
+bin/traces import ~/notes/transcripts      # a folder of transcripts in Markdown, its subfolders included
+```
+
+- **A transcript** starts with `# <title>: Conversation Transcript` or with `type: thread` in its frontmatter, and has a heading such as `## User` or `## Claude` for each turn. Only the day of a turn is taken from it.
+- A line `- session: <ID>` ties it to that session. If the session's log is here too, the log is used and nothing is there twice.
+- Once a folder was imported, `report` also lists the sessions that have no transcript. Import the folder again to bring it up to date.
+
 ## Where things are kept
 
 In `~/.agent-traces`, or the folder in `$AGENT_TRACES`, or the one given before the command with `--store`:
 
-- `raw/`: the logs, exactly as the agents wrote them. **This is what to back up.** It holds whole prompts and tool output, secrets included, so keep it private.
+- `raw/`: the logs, exactly as the agents wrote them, and what was imported. **This is what to back up.** It holds whole prompts and tool output, secrets included, so keep it private.
 - `traces.db`: the traces, rebuilt from `raw/` each time. Delete it freely. Keys in common forms are masked in it; other secrets are not recognised.
 
 ## Asking your own questions
@@ -46,7 +59,8 @@ Without `--content`, only names, times, models, token counts, prices and IDs are
 
 - A log doesn't always say when a response started. Its start is then the end of the step before, and the span has `agent_traces.start_estimated`.
 - A tool call's time includes waiting for your approval, except in Pi, which logs how long the tool itself ran.
-- Only Pi logs a price.
+- Only Pi logs a price, and chats and transcripts have no token counts.
+- `agy`'s reader was written without a real log to try it on.
 - When an agent changes the form of its log, `update` names the logs it couldn't read. A smaller change can pass unnoticed.
 
 ## When the conventions change

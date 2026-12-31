@@ -7,12 +7,14 @@ import sqlite3
 from datetime import datetime, timezone
 
 from . import conventions as c
+from .imports import read_exports, read_transcripts
 from .model import Session, nanos
 from .readers import READERS
 
 SCHEMA = f"""
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE problems(path TEXT, line INTEGER, problem TEXT);
+CREATE TABLE transcripts(session TEXT PRIMARY KEY, path TEXT);
 -- Times are nanoseconds since 1970. attributes and content are JSON objects keyed by OpenTelemetry's names.
 CREATE TABLE spans(span_id TEXT PRIMARY KEY, trace_id TEXT NOT NULL, parent_id TEXT, agent TEXT NOT NULL, session TEXT NOT NULL,
   name TEXT NOT NULL, kind INTEGER, start INTEGER NOT NULL, end INTEGER NOT NULL, status INTEGER, attributes TEXT NOT NULL,
@@ -45,7 +47,7 @@ def digest(length, *parts):
 
 
 def read_logs(raw, problems):
-    """Every session in the copied logs, the earliest file first."""
+    """Every session in the copied logs."""
     sessions = []
     for agent, reader in READERS.items():
         for path in sorted((raw / agent).glob("**/*.jsonl")):
@@ -74,7 +76,16 @@ def read_logs(raw, problems):
                 if count and not s.known:
                     problems.append((relative, 0, "no record in it has a form the reader knows"))
             sessions.append(s)
-    return sorted(sessions, key=lambda s: (s.began or 0, s.path))
+    return sessions
+
+
+def read_all(raw, problems):
+    """Every session, the earliest file first, and the path of each transcript by the session it is of."""
+    sessions = read_logs(raw, problems) + read_exports(raw, problems)
+    transcripts = read_transcripts(raw, problems)
+    logged = {s.id for s in sessions}
+    sessions += [s for s in transcripts if s.id not in logged]
+    return sorted(sessions, key=lambda s: (s.began or 0, s.path)), {s.id: s.path for s in transcripts}
 
 
 def merge(sessions):
@@ -141,7 +152,8 @@ def spans(sessions):
 def build(store):
     """Make the store again, whole. Returns (runs, spans, problems)."""
     target, part, problems = store / "traces.db", store / "traces.db.part", []
-    rows = list(spans(read_logs(store / "raw", problems)))
+    sessions, transcripts = read_all(store / "raw", problems)
+    rows = list(spans(sessions))
     store.mkdir(parents=True, exist_ok=True)
     part.unlink(missing_ok=True)
     os.close(os.open(part, os.O_CREAT | os.O_WRONLY, 0o600))
@@ -149,6 +161,7 @@ def build(store):
     db.executescript(SCHEMA)
     db.executemany("INSERT INTO spans VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     db.executemany("INSERT INTO problems VALUES(?,?,?)", problems)
+    db.executemany("INSERT INTO transcripts VALUES(?,?)", transcripts.items())
     db.executemany("INSERT INTO meta VALUES(?,?)", [
         ("conventions", c.RELEASE), ("built", datetime.now(timezone.utc).isoformat(timespec="seconds"))])
     runs = db.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
@@ -163,8 +176,8 @@ def connect(store):
     if not path.exists():
         raise SystemExit(f"nothing in {store} yet: run `traces update` first")
     db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='spans'").fetchone():
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='transcripts' AND EXISTS (SELECT 1 FROM sqlite_master WHERE name='spans')").fetchone():
         db.close()
-        raise SystemExit(f"{path} was made by another program: run `traces build` to make it again from the logs")
+        raise SystemExit(f"{path} was made by another program or an older version: run `traces build` to make it again from the logs")
     db.row_factory = sqlite3.Row
     return db

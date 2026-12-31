@@ -8,7 +8,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import collect, export, report, store
+from . import collect, export, imports, report, store
 
 DAY = 86_400 * 10**9
 
@@ -26,6 +26,8 @@ def parser():
     command("update", "copy new logs and rebuild the traces")
     one = command("collect", "copy new logs, without rebuilding")
     one.add_argument("--session", help="only the logs of the session with this ID")
+    i = command("import", "add a ChatGPT or Claude data export, or a folder of transcripts, and rebuild")
+    i.add_argument("path", type=Path, help="the export as you got it, or the folder")
     command("build", "rebuild the traces from the copied logs")
     r = command("report", "what each agent did")
     r.add_argument("--days", type=int, default=7, help="how far back to look (default 7; 0 for everything)")
@@ -75,7 +77,9 @@ def main(argv=None):
         print("\n".join(lines))
         if session and not found:
             raise SystemExit(f"no log found for session {session}")
-    if a.command in ("update", "build"):
+    if a.command == "import":
+        print(imports.take(place, a.path.expanduser()))
+    if a.command in ("update", "import", "build"):
         runs, count, problems = store.build(place)
         print(f"{runs} runs, {count} spans in {place / 'traces.db'}")
         for path, n, problem in problems[:20]:

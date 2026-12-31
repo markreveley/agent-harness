@@ -47,6 +47,11 @@ def report(db, since):
     out += table("Latest runs (`traces show RUN` prints one)", ["run", "agent", "started", "took", "prompt"], [
         (r["trace_id"][:8], r["agent"], clock(r["start"]), took(r["seconds"]), line(r["prompt"], 60)) for r in db.execute("""
       SELECT * FROM runs WHERE start>=? AND parent_id IS NULL ORDER BY start DESC, span_id LIMIT 15""", (since,))])
+    if db.execute("SELECT 1 FROM transcripts").fetchone():
+        out += table("Sessions without a transcript", ["session", "agent", "started", "prompts", "first prompt"], [
+            (r["session"], r["agent"], clock(r["first"]), r["n"], line(r["prompt"], 50)) for r in db.execute("""
+          SELECT session, agent, MIN(start) first, COUNT(*) n, prompt FROM runs WHERE start>=? AND parent_id IS NULL
+          AND session NOT IN (SELECT session FROM transcripts) GROUP BY session, agent ORDER BY first DESC LIMIT 20""", (since,))])
     return "\n".join(out).rstrip()
 
 
