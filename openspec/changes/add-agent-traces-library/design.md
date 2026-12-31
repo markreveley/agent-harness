@@ -1,6 +1,6 @@
 ## Context
 
-ARCHITECTURE D2 and D3 are accepted: the library is ours, and its traces are OpenTelemetry. The decisions below are **proposed** and wait for the operator. A prototype outside this repo already reads the three agents' logs into tables of its own; its readers and their tests are the starting point.
+ARCHITECTURE D2 and D3 are accepted: the library is ours, and its traces are OpenTelemetry. Of the decisions below, 1 and 2 are **proposed** and wait for the operator; 3 is the agent's to settle, since it can be changed later without loss; 4 and 5 are accepted. A prototype outside this repo already reads the three agents' logs into tables of its own; its readers and their tests are the starting point.
 
 ## Goals / Non-Goals
 
@@ -13,8 +13,8 @@ ARCHITECTURE D2 and D3 are accepted: the library is ours, and its traces are Ope
 1. **Read the logs; don't ask the agents to export.** Claude Code and Codex can export OpenTelemetry themselves, but under names of their own, only while an exporter is set up, and with content off by default. A log is there for every session, set up or not, and can be read again later. Receiving live spans can be added as a change of its own.
 2. **SQLite, one row per span.** One file, nothing to run, and easy to query. Alternative: a self-hosted backend, which means running several services for one person. The export covers wanting one later.
 3. **The convention's names in one place.** One module maps the library's terms to GenAI conventions v0.1.0. Every name in that release is still marked Development. When a release renames something, that module changes and the store is rebuilt.
-4. **Python, standard library only.** It runs anywhere without an install step, and the prototype is in it. Exporting then means writing OTLP as JSON over HTTP ourselves, a small and stable format. Alternative: the OpenTelemetry SDK, which is made for a program recording itself as it runs, and not for past runs with IDs of our choosing.
-5. **IDs from content.** A trace ID is a hash of the agent, the session and the prompt's own ID in the log; a span ID adds the response's or tool call's ID.
+4. **Python, standard library only.** Accepted: ARCHITECTURE D4.
+5. **IDs from content.** Accepted: ARCHITECTURE D5.
 
 ## Risks / Trade-offs
 

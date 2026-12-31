@@ -10,7 +10,7 @@ updated: 2026-12-30
 ## Now
 
 - Nothing is built. The repo holds the architecture, the plan for setting up Rex and Pi, and one open OpenSpec change, `add-agent-traces-library`.
-- Accepted: Rex with Pi, and a traces library of our own based on OpenTelemetry ([ARCHITECTURE](md/governance/ARCHITECTURE.md) D1 to D3). The change's own design decisions are proposed, not accepted.
+- Accepted: Rex with Pi, and a traces library of our own based on OpenTelemetry ([ARCHITECTURE](md/governance/ARCHITECTURE.md) D1 to D3), written in Python with no dependencies (D4), with trace IDs taken from the log (D5). Decisions 1 and 2 of the change's design are proposed, not accepted.
 - Pi, Rex and `rex-pack` have not been run together. Whether work on music uses this harness is not decided.
 
 ## Environment facts

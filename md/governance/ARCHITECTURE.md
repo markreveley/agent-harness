@@ -46,3 +46,13 @@ It covers every agent we use in one form, keeps private logs on the operator's m
 *accepted · 2026-12-30*
 
 The library's traces are OpenTelemetry spans, named by its GenAI conventions, and not a format of our own. Any OpenTelemetry backend can then take them, and other tools' spans can be read beside them. The cost is that the conventions are not stable; because spans are rebuilt from the logs, a rename means a rebuild and not a migration.
+
+### D4. The traces library is Python, standard library only
+*accepted · 2026-12-30*
+
+It runs on any machine with Python and has nothing to install or keep up to date. Exporting then means writing OTLP as JSON over HTTP ourselves, a small and stable format. Considered: the OpenTelemetry SDK, which is made for a program recording itself as it runs, and not for past runs with IDs of our choosing.
+
+### D5. Trace IDs come from the log
+*accepted · 2026-12-30*
+
+A trace ID is a hash of the agent, the session and the prompt's own ID in the log; a span ID adds the response's or tool call's ID. The same log then always gives the same IDs, so rebuilding or reading a log twice never doubles anything. Considered: random IDs, the usual way, which would make every rebuild a new set of traces.
