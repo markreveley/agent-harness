@@ -10,8 +10,9 @@ updated: 2026-12-30
 ## Now
 
 - The traces library is built ([spec](openspec/specs/agent-traces/spec.md), [guide](md/docs/traces.md)): it reads the logs of Claude Code, Codex, Pi and `agy`, ChatGPT and Claude data exports, and transcripts, and its tests pass. Every decision in [ARCHITECTURE](md/governance/ARCHITECTURE.md) is accepted.
-- Checked by hand: an export with content to the OpenTelemetry Collector 0.167.0 arrived complete and unchanged, one real Claude Code log was read, and 344 real transcripts. Not checked: a machine's worth of real logs, Codex and Pi logs from real work, any `agy` log, a real data export, macOS, and a trace viewer.
-- Pi, Rex and `rex-pack` have not been run together. Whether work on music uses this harness is not decided.
+- Rex, Pi and the traces command work together on the operator's Mac ([report](md/tested/2026-12-30-2220-setup.md)). They have not been used for a day's work.
+- Checked by hand: an export with content to the OpenTelemetry Collector 0.167.0 arrived complete and unchanged. Not checked: whether `agy` logs are read right, a real data export of ChatGPT or the Claude app, and a trace viewer.
+- `rex-pack` has not been run. Whether work on music uses this harness is not decided.
 
 ## Environment facts
 

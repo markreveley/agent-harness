@@ -1,6 +1,6 @@
 # Plan: Rex and Pi for daily development
 
-> Status: accepted · 2026-12-30
+> Status: in progress · 2026-12-30 · steps 1 to 4 are done
 
 Get one real working day out of Rex and Pi, and find out what is missing. It rests on [ARCHITECTURE](../../governance/ARCHITECTURE.md) D1.
 

@@ -9,7 +9,7 @@ bin/traces update    # copy new logs and rebuild the traces
 bin/traces report    # what each agent did in the last 7 days
 ```
 
-[Using `traces`](md/docs/traces.md) has the rest. Setting up Rex and Pi comes next ([`next.md`](next.md)). The parts and the decisions are in [`ARCHITECTURE.md`](md/governance/ARCHITECTURE.md).
+[Using `traces`](md/docs/traces.md) has the rest. Rex and Pi are set up as the [plan](md/plans/2026-12-30-rex-pi-setup/rex-pi-setup.md) says; using them for a day's work comes next ([`next.md`](next.md)). The parts and the decisions are in [`ARCHITECTURE.md`](md/governance/ARCHITECTURE.md).
 
 | path | holds |
 |---|---|

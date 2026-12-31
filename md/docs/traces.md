@@ -58,9 +58,9 @@ Without `--content`, only names, times, models, token counts, prices and IDs are
 ## Limits
 
 - A log doesn't always say when a response started. Its start is then the end of the step before, and the span has `agent_traces.start_estimated`.
-- A tool call's time includes waiting for your approval, except in Pi, which logs how long the tool itself ran.
+- A tool call's time includes waiting for your approval, except in Pi, which logs how long the tool itself ran. A call you refuse counts as failed in every agent, and in Pi its time is then how long you took to answer.
 - Only Pi logs a price, and chats and transcripts have no token counts.
-- `agy`'s reader was written without a real log to try it on.
+- `agy`'s reader was written without a real log to try it on. It has since read two without an error; whether it read them right is not checked.
 - When an agent changes the form of its log, `update` names the logs it couldn't read. A smaller change can pass unnoticed.
 
 ## When the conventions change

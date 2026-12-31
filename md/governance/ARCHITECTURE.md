@@ -1,6 +1,6 @@
 # agent-harness: architecture
 
-> Status: draft v1 · 2026-12-30 · the target; the traces library is built, Rex and Pi are not set up yet
+> Status: draft v1 · 2026-12-30 · the target; the traces library is built, and Rex and Pi are set up but not used for a day's work
 
 ## 1. Thesis
 
