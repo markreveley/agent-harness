@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   How specs and changes are kept is in repo-template's rules R42 to R49 and this repo's AGENTS.md.
-  The software is a library and command that turn coding agents' session logs into OpenTelemetry traces. Its code will be in traces/ and its tests in tests/.
+  The software is a library and command that turn coding agents' session logs into OpenTelemetry traces. Its code is in traces/ and bin/traces, and its tests are in tests/.
 
 rules:
   specs:

@@ -9,8 +9,8 @@ updated: 2026-12-30
 
 ## Now
 
-- Nothing is built. The repo holds the architecture, the plan for setting up Rex and Pi, and one open OpenSpec change, `add-agent-traces-library`.
-- Accepted: Rex with Pi, and a traces library of our own based on OpenTelemetry ([ARCHITECTURE](md/governance/ARCHITECTURE.md) D1 to D3), written in Python with no dependencies (D4), with trace IDs taken from the log (D5). Decisions 1 and 2 of the change's design are proposed, not accepted.
+- The traces library is built ([spec](openspec/specs/agent-traces/spec.md), [guide](md/docs/traces.md)): it reads the logs of Claude Code, Codex and Pi, and its tests pass. Every decision in [ARCHITECTURE](md/governance/ARCHITECTURE.md) is accepted.
+- Checked by hand: an export with content to the OpenTelemetry Collector 0.167.0 arrived complete and unchanged, and one real Claude Code log was read. Not checked: a machine's worth of real logs, Codex and Pi logs from real work, macOS, and a trace viewer.
 - Pi, Rex and `rex-pack` have not been run together. Whether work on music uses this harness is not decided.
 
 ## Environment facts
