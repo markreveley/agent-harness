@@ -20,6 +20,21 @@ class Prompts(Base):
         self.traces("update")
         self.assertEqual(self.ask("SELECT prompt FROM runs ORDER BY start"), [("fix the bug",), ("/end dev now",), ("one it never got to",)])
 
+    # [TRACES-10.5] [TRACES-10.6]
+    def test_claude_code_while_at_work(self):
+        def queued(uuid, text, at, kind):
+            return {"type": "attachment", "uuid": uuid, "sessionId": FIRST, "timestamp": at, "attachment": {
+                "type": "queued_command", "prompt": text, "commandMode": "prompt", "origin": {"kind": kind}}}
+        note = "<task-notification>\n<task-id>1</task-id>\n</task-notification>"
+        self.log([
+            self.prompt("a", "build it"), self.reply("m1", at="2026-12-01T10:00:02Z"),
+            queued("q1", "test it too", "2026-12-01T10:00:03Z", "human"), queued("q2", "from another agent", "2026-12-01T10:00:04Z", "peer"),
+            self.reply("m2", at="2026-12-01T10:00:05Z"),
+            self.prompt("b", note, at="2026-12-01T10:09:00Z"), self.reply("m3", at="2026-12-01T10:09:02Z")])
+        self.traces("update")
+        self.assertEqual(self.ask("SELECT prompt FROM runs"), [("build it\ntest it too",)])
+        self.assertEqual(self.ask("SELECT COUNT(*), MAX(seconds) FROM responses"), [(3, 3.0)])  # the wait is not the model's
+
     # [TRACES-10.4]
     def test_codex_reviews_itself(self):
         def log(session, source, text):
