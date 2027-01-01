@@ -98,6 +98,8 @@ def merge(sessions):
             _, kept = merged.setdefault((s.agent, run.key), (s, run))
             if kept is run:
                 continue
+            if run.prompt.startswith(kept.prompt):  # more was said in the fork, while the agent was at work
+                kept.prompt = run.prompt
             for key, r in run.responses.items():
                 if key not in kept.responses or (r.output or 0) > (kept.responses[key].output or 0):
                     kept.responses[key] = r

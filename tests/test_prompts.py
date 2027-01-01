@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from test_traces import FIRST, Traces as Base
+from test_traces import FIRST, FORKED, Traces as Base
 
 
 class Prompts(Base):
@@ -34,6 +34,19 @@ class Prompts(Base):
         self.traces("update")
         self.assertEqual(self.ask("SELECT prompt FROM runs"), [("build it\ntest it too",)])
         self.assertEqual(self.ask("SELECT COUNT(*), MAX(seconds) FROM responses"), [(3, 3.0)])  # the wait is not the model's
+
+    # [TRACES-3.3] [TRACES-10.5]
+    def test_claude_code_fork_while_at_work(self):
+        def queued(origin):
+            return {"type": "attachment", "uuid": "q", "sessionId": FORKED, "timestamp": "2026-12-01T10:00:03Z", "attachment": {
+                "type": "queued_command", "prompt": "test it too", "commandMode": "prompt", "origin": origin}}
+        before = [self.prompt("a", "build it"), self.reply("m1", at="2026-12-01T10:00:02Z")]
+        self.log(before)
+        self.log([*before, queued("a form not known"), queued({"kind": "human"}), self.reply("m2", at="2026-12-01T10:00:05Z")], session=FORKED)
+        self.traces("update")
+        self.assertEqual(self.ask("SELECT prompt FROM runs"), [("build it\ntest it too",)])
+        self.assertEqual(self.ask("SELECT COUNT(*) FROM responses"), [(2,)])
+        self.assertEqual(self.ask("SELECT COUNT(*) FROM problems"), [(0,)])
 
     # [TRACES-10.4]
     def test_codex_reviews_itself(self):

@@ -58,8 +58,8 @@ def read(s, rows, path):
         about = r.get("attachment")
         if kind == "attachment" and isinstance(about, dict) and about.get("type") == "queued_command":
             text = plain(about.get("prompt")).strip()
-            by = (about.get("origin") or {}).get("kind", "human")
-            if text and by == "human" and about.get("commandMode") == "prompt" and not about.get("isMeta"):
+            origin = about.get("origin") or {"kind": "human"}  # older versions don't say
+            if text and isinstance(origin, dict) and origin.get("kind") == "human" and about.get("commandMode") == "prompt" and not about.get("isMeta"):
                 if s.run is None:
                     s.begin(r.get("uuid") or r.get("timestamp"), ts, text)
                 else:  # said while the agent was at work
