@@ -16,6 +16,7 @@ NOT_A_PROMPT = re.compile(r"\s*(<local-command-|<bash-std(?:out|err)>|\[Request 
 NOTE = re.compile(r"<system-reminder>.*?</system-reminder>\s*", re.S)
 COMMAND = re.compile(r"<command-name>\s*(.*?)\s*</command-name>", re.S)
 ARGUMENTS = re.compile(r"<command-args>\s*(.*?)\s*</command-args>", re.S)
+NOTICE = re.compile(r"\s*<task-notification>")  # Claude Code tells the model that background work ended
 SHELL = re.compile(r"\s*<bash-input>(.*?)</bash-input>", re.S)
 
 
@@ -54,6 +55,16 @@ def read(s, rows, path):
         if kind == "api-request":
             asked[r.get("id")] = ts
         s.known += "sessionId" in r or kind in ("summary", "file-history-snapshot")
+        about = r.get("attachment")
+        if kind == "attachment" and isinstance(about, dict) and about.get("type") == "queued_command":
+            text = plain(about.get("prompt")).strip()
+            origin = about.get("origin") or {"kind": "human"}  # older versions don't say
+            if text and isinstance(origin, dict) and origin.get("kind") == "human" and about.get("commandMode") == "prompt" and not about.get("isMeta"):
+                if s.run is None:
+                    s.begin(r.get("uuid") or r.get("timestamp"), ts, text)
+                else:  # said while the agent was at work
+                    s.run.prompt, s.run.typed = f"{s.run.prompt}\n{text}".strip(), True
+            continue
         m = r.get("message")
         if kind not in ("user", "assistant") or not isinstance(m, dict):
             continue
@@ -67,6 +78,9 @@ def read(s, rows, path):
                     if isinstance(about, dict) and about.get("agentId"):
                         s.children[f"agent-{about['agentId']}"] = b.get("tool_use_id")
             text = plain([b for b in blocks if b.get("type") == "text"])
+            if NOTICE.match(text):  # the run that started the work goes on
+                s.cursor = ts or s.cursor
+                continue
             if text.strip() and not r.get("isMeta") and not r.get("isCompactSummary") and not NOT_A_PROMPT.match(text):
                 s.begin(r.get("uuid") or r.get("timestamp"), ts, *as_typed(text))
             continue

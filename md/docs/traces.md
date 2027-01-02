@@ -59,6 +59,7 @@ Without `--content`, only names, times, models, token counts, prices and IDs are
 
 - A log doesn't always say when a response started. Its start is then the end of the step before, and the span has `agent_traces.start_estimated`.
 - A tool call's time includes waiting for your approval, except in Pi, which logs how long the tool itself ran. A call you refuse counts as failed in every agent, and in Pi its time is then how long you took to answer.
+- A run in Claude Code that left work in the background lasts until the answer to the last notice about it, the wait included.
 - Only Pi logs a price, and chats and transcripts have no token counts.
 - `agy`'s reader was written without a real log to try it on, and has since read two.
 - A command that starts something long, or a laptop that sleeps, makes a tool call look slow: the time is the clock's.

@@ -194,3 +194,13 @@ The report SHALL count as the operator's runs only what he asked an agent to do,
 - **WHEN** Codex starts a session of its own to review what it is about to do
 - **THEN** its runs count as subagents' and the session is not listed as one without a transcript
 - **Test:** `tests/test_prompts.py`
+
+#### Scenario: [TRACES-10.5] A prompt sent while Claude Code is at work
+- **WHEN** the operator sends Claude Code a prompt before it has finished with the one before
+- **THEN** the text is added to the prompt of the run that is going on
+- **Test:** `tests/test_prompts.py`
+
+#### Scenario: [TRACES-10.6] Background work that ends
+- **WHEN** Claude Code tells the model that work in the background has ended, and the model answers
+- **THEN** the answer belongs to the run before it, the notice is not a prompt, and the wait is not part of the answer's time
+- **Test:** `tests/test_prompts.py`
